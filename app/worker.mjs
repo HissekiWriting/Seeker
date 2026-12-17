@@ -55,7 +55,7 @@ export async function classify(model, signals, request = fetch, server = default
   })
 }
 
-export function worker(project, server = defaultServer) {
+export function worker(project, server = defaultServer, dashboardPort) {
   const queue = []
   let running = false
   async function drain() {
@@ -86,11 +86,13 @@ export function worker(project, server = defaultServer) {
     let data = ''
     socket.setEncoding('utf8').on('data', (chunk) => {
       data += chunk
-      if (data.length > 4096 || queue.length >= 32) return socket.destroy()
+      if (data.length > 4096) return socket.destroy()
       if (!data.includes('\n')) return
       socket.pause()
       try {
-        const { key, signals, model } = JSON.parse(data)
+        const { op, key, signals, model } = JSON.parse(data)
+        if (op === 'dashboard') return socket.end(String(dashboardPort()))
+        if (queue.length >= 32) return socket.destroy()
         if (
           !/^[a-f0-9]{64}$/.test(key) ||
           !Array.isArray(signals) ||

@@ -1,0 +1,5 @@
+interface:
+  display_name: "打开 Seeker 仪表盘"
+  short_description: "自动启动或复用当前项目的学习工作台，管理资料与引导模式"
+  brand_color: "#116654"
+  default_prompt: "使用 $seeker-dashboard 打开当前项目的 Seeker 仪表盘。"

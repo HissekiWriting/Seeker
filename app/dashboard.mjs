@@ -13,12 +13,12 @@ const assets = new Map([
 ])
 p.run({ op: 'view' })
 const ollama = localOllama(p)
-const service = worker(p, ollama)
+const service = worker(p, ollama, () => server.address().port)
 service.on('error', () => {
   console.error('当前项目已有服务，或无法建立本地管道')
   process.exit(1)
 })
-service.listen(p.pipe)
+service.once('listening', () => console.log(origin))
 let origin
 const server = createServer(async (req, res) => {
   function send(code, data, type = 'application/json') {
@@ -70,5 +70,5 @@ const server = createServer(async (req, res) => {
 })
 server.listen(Number(process.env.SEEKER_PORT || 0), '127.0.0.1', () => {
   origin = 'http://127.0.0.1:' + server.address().port
-  console.log(origin)
+  service.listen(p.pipe)
 })

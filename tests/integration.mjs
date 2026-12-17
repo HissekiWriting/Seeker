@@ -6,8 +6,10 @@ import { join, resolve } from 'node:path'
 import { spawnSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
+import { createServer as pipeServer } from 'node:net'
 import { classify } from '../app/worker.mjs'
 import { localOllama } from '../app/ollama.mjs'
+import { dashboard } from '../app/launcher.mjs'
 import { writeFileSync } from 'node:fs'
 
 const temp = mkdtempSync(join(tmpdir(), 'seeker-test-'))
@@ -207,7 +209,10 @@ test('MCP protocol, scope checks and idempotent changes', async (t) => {
   const call = (name, args = {}) => request('tools/call', { name, arguments: { workspace: cwd, ...args } })
   const output = (r) => JSON.parse(r.content[0].text)
   assert.equal((await request('initialize', { protocolVersion: '2025-06-18' })).protocolVersion, '2025-06-18')
-  assert.equal((await request('tools/list')).tools.length, 4)
+  const tools = (await request('tools/list')).tools
+  assert.equal(tools.length, 5)
+  assert.ok(tools.some(t => t.name === 'open_dashboard'))
+  assert.equal((await call('open_dashboard', { workspace: temp })).isError, true)
   assert.equal((await call('get_status', { workspace: temp })).isError, true)
   const { change } = output(await call('preview_changes', { item: sample }))
   assert.ok(change)
@@ -219,14 +224,50 @@ test('MCP protocol, scope checks and idempotent changes', async (t) => {
   await once(child, 'exit')
 })
 
-test('local dashboard API, preview is read only', async (t) => {
-  const { cwd, view } = fixture()
+test('dashboard starts on demand, reuses per-project ports and leaves recording off', async (t) => {
+  const processes = []
+  const start = (...args) => {
+    const child = spawn(...args)
+    processes.push(child)
+    return child
+  }
+  t.after(async () => {
+    for (const child of processes) {
+      if (child.exitCode !== null || child.signalCode) continue
+      const stopped = once(child, 'exit')
+      child.kill()
+      await stopped
+    }
+  })
+  const a = fixture()
+  const b = fixture()
+  assert.ok(!existsSync(a.database))
+  const first = await dashboard(a, start)
+  assert.match(first.url, /^http:\/\/127\.0\.0\.1:\d+$/)
+  assert.equal((await fetch(first.url)).status, 200)
+  assert.equal(a.view().config.mode, 'off')
+  assert.deepEqual(await dashboard(a, start), { url: first.url, reused: true })
+  assert.notEqual((await dashboard(b, start)).url, first.url)
+  assert.equal(processes.length, 2)
+})
+
+test('local dashboard API, preview is read only and legacy discovery checks registration', async (t) => {
+  const p = fixture()
+  const { cwd, view } = p
   const server = spawn(process.execPath, [join(app, 'dashboard.mjs'), cwd], {
     env: { ...process.env, SEEKER_PORT: '0' },
   })
   t.after(() => server.kill())
   const [line] = await once(server.stdout, 'data')
   const origin = line.toString().trim()
+  const legacy = pipeServer((socket) => socket.once('data', () => socket.end()))
+  const old = { ...p, pipe: p.pipe + '-old' }
+  legacy.listen(old.pipe)
+  t.after(() => legacy.close())
+  await once(legacy, 'listening')
+  await assert.rejects(dashboard(old), /旧版/)
+  writeFileSync(p.database + '.legacy.json', JSON.stringify({ pid: server.pid, port: Number(new URL(origin).port) }))
+  assert.deepEqual(await dashboard(old), { url: origin, reused: true })
   const post = (body, source = origin) =>
     fetch(origin + '/api', {
       method: 'POST',

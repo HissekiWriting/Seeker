@@ -26,8 +26,14 @@ const command = '"' + process.execPath + '" "' + hook + '"'
 const handler = [{ hooks: [{ type: 'command', command, timeout: 3 }] }]
 save(join(target, '.codex-plugin/plugin.json'), {
   name: 'seeker',
-  version: '0.1.0',
+  version: '0.2.0',
   description: '按当前项目管理学习资料和回答引导',
+  interface: {
+    displayName: 'Seeker',
+    shortDescription: '打开项目仪表盘，管理学习资料与 Codex 回答引导',
+    brandColor: '#116654',
+    defaultPrompt: ['打开当前项目的 Seeker 仪表盘'],
+  },
   skills: './skills/',
   mcpServers: './.mcp.json',
   hooks: { hooks: { UserPromptSubmit: handler, Stop: handler } },

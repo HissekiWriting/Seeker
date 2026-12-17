@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { project } from './core.mjs'
+import { dashboard } from './launcher.mjs'
 
 const p = project(process.cwd())
 const previews = new Map()
@@ -33,14 +34,16 @@ function tool(name, description, properties = {}, required = []) {
   }
 }
 const tools = [
+  tool('open_dashboard', '仅当用户要求打开 Seeker 仪表盘时，启动或复用当前项目工作台，返回本机地址'),
   tool('get_status', '获取当前项目 Seeker 模式和资料数量'),
   tool('search_items', '按关键词查找学习资料，最多返回五条', { query: str }),
   tool('preview_changes', '预览用户明确要求的新建或修改。已有条目需要 id 和 version', { item }, ['item']),
   tool('apply_changes', '提交经用户授权的变更编号', { change: str }, ['change']),
 ]
-function call(name, args) {
+async function call(name, args) {
   if (project(args.workspace).id !== p.id) throw Error('MCP 与当前项目不一致，请检查启动目录')
-  if (!existsSync(p.database)) throw Error('请先从项目根目录启动 Seeker 仪表盘')
+  if (name === 'open_dashboard') return dashboard(p)
+  if (!existsSync(p.database)) throw Error('请先打开 Seeker 仪表盘')
   const { config, items } = p.run({ op: 'view' })
   if (name === 'get_status') return { mode: config.mode, count: items.length }
   if (name === 'search_items') {
@@ -76,14 +79,14 @@ for await (const line of createInterface({ input: process.stdin })) {
       result = {
         protocolVersion: versions.includes(version) ? version : versions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'seeker', version: '0.1.0' },
+        serverInfo: { name: 'seeker', version: '0.2.0' },
       }
     } else if (req.method === 'tools/list') result = { tools }
     else if (req.method === 'ping') result = {}
     else if (req.method === 'tools/call') {
       try {
         result = {
-          content: [{ type: 'text', text: JSON.stringify(call(req.params.name, req.params.arguments)) }],
+          content: [{ type: 'text', text: JSON.stringify(await call(req.params.name, req.params.arguments)) }],
         }
       } catch (err) {
         result = { isError: true, content: [{ type: 'text', text: err.message }] }
