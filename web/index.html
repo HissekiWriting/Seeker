@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Seeker · 学习资料库</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <svg class="logo" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#116654" />
+          <path fill="#cbf78c" d="M27 7 21 21 7 28l7-15z" />
+          <circle cx="17" cy="18" r="3" fill="#116654" />
+        </svg>
+        <strong>Seeker</strong><span class="path">/</span><span id="project"></span>
+        <span class="local">本地资料库</span><button id="refresh">刷新</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <small>WORKSPACE &nbsp; / &nbsp; 01</small>
+          <h1>学习工作台</h1>
+        </div>
+        <button class="primary" id="new">＋ 新建资料</button>
+      </div>
+      <section class="modes" aria-label="选择模式">
+        <button data-mode="off"><b>关闭</b>暂停记录与引导</button>
+        <button data-mode="record"><b>仅记录</b>收集待确认的陈述</button>
+        <button data-mode="simple"><b>简单引导</b>补充一个知识点</button>
+        <button data-mode="deep"><b>深度引导</b>解释原理与迁移方法</button>
+      </section>
+      <div class="row info">
+        <p id="notice"></p>
+        <button id="pause" hidden>暂停下一轮</button>
+      </div>
+      <div class="columns">
+        <section class="card library">
+          <div class="row">
+            <h2>学习资料</h2>
+            <input type="search" placeholder="搜索主题、内容或别名" aria-label="搜索资料" id="filter" />
+          </div>
+          <nav id="tabs" aria-label="条目状态"></nav>
+          <div id="list"></div>
+        </section>
+        <aside>
+          <section class="card test">
+            <div class="row">
+              <h2>试问</h2>
+              <small>本地预览</small>
+            </div>
+            <p>看看哪些资料会进入回答上下文。试问不会记录，也不会调用模型。</p>
+            <textarea
+              id="query"
+              maxlength="600"
+              placeholder="例如，vector 插入后，旧迭代器还有效吗？"
+              aria-label="试问内容"
+            ></textarea>
+            <div class="row">
+              <select id="level" aria-label="模拟模式">
+                <option value="simple">简单引导</option>
+                <option value="deep">深度引导</option>
+              </select>
+              <button id="preview">预览提示 ↗</button>
+            </div>
+            <pre id="result" hidden></pre>
+          </section>
+          <section class="card settings">
+            <div class="row">
+              <h2>整理方式</h2>
+              <small id="size"></small>
+            </div>
+            <select id="model" aria-label="整理模型">
+              <option value="">本地规则 · 无需模型</option>
+            </select>
+            <p id="modelNote"></p>
+            <div id="stats"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="editor">
+      <form id="form">
+        <div class="row">
+          <h2 id="title">新建资料</h2>
+          <button type="button" id="cancel">取消</button>
+        </div>
+        <label>主题<input name="topic" required maxlength="48" placeholder="例如 vector" /></label>
+        <label
+          >检索别名（选填）<input name="aliases" maxlength="80" placeholder="用空格分隔，例如 迭代器 insert"
+        /></label>
+        <div class="pair">
+          <label>类型<select name="kind"></select></label><label>状态<select name="status"></select></label>
+        </div>
+        <label
+          >具体陈述<textarea
+            required
+            name="detail"
+            maxlength="120"
+            placeholder="只写一个具体的学习事实，避免记录敏感内容"
+          ></textarea>
+        </label>
+        <p>启用后，相关陈述可能随引导发送给当前 Codex 模型。</p>
+        <div class="row">
+          <button id="remove" type="button">永久删除</button
+          ><button class="primary" type="submit">保存资料</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="message" role="status" hidden></div>
+  </body>
+</html>
