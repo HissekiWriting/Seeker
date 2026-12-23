@@ -395,3 +395,113 @@ form .row:last-child {
     font-size: 13px;
   }
 }
+.mainstack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.library {
+  min-height: 340px;
+}
+.statusrow {
+  display: flex;
+  justify-content: space-between;
+  background: #f2f7f3;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 15px;
+  font-size: 14px;
+}
+.statusrow b {
+  color: var(--green);
+}
+.statusrow b.warning {
+  color: #b34224;
+}
+#stats {
+  padding: 0;
+  border: 0;
+}
+#retry,
+.receipt select {
+  font-size: 13px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+.receipt select {
+  margin-top: 8px;
+  color: var(--green);
+}
+#lastSeen {
+  margin: 8px 0 16px;
+}
+.receipt,
+.hint {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 6px;
+}
+.receipt b {
+  font-size: 14px;
+}
+#scopeLabel,
+#modelNote {
+  overflow-wrap: anywhere;
+}
+#scopeLabel {
+  max-width: 55%;
+  text-align: right;
+}
+#recent {
+  max-height: 360px;
+  overflow: auto;
+}
+.entry > small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+}
+#message {
+  max-width: 95vw;
+  z-index: 3;
+}
+#size {
+  white-space: nowrap;
+}
+#editor {
+  max-height: 90vh;
+}
+@media (max-width: 520px) {
+  .modes button {
+    font-size: 12px;
+  }
+  .heading button {
+    padding: 8px;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  #size {
+    display: none;
+  }
+  .columns,
+  .mainstack,
+  aside {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    min-width: 0;
+  }
+  .modes {
+    gap: 9px;
+  }
+}
+.host {
+  margin-top: 16px;
+  font-size: 14px;
+}
+#inspect {
+  padding: 5px 9px;
+  font-size: 13px;
+  color: var(--green);
+}

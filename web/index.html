@@ -16,37 +16,51 @@
           <circle cx="17" cy="18" r="3" fill="#116654" />
         </svg>
         <strong>Seeker</strong><span class="path">/</span><span id="project"></span>
-        <span class="local">本地资料库</span><button id="refresh">刷新</button>
+        <span class="local">本机 · 全局设置</span><button id="refresh">刷新</button>
       </div>
     </header>
     <main class="wrap">
       <div class="heading">
         <div>
-          <small>WORKSPACE &nbsp; / &nbsp; 01</small>
+          <small>SEEKER &nbsp; / &nbsp; PERSONAL</small>
           <h1>学习工作台</h1>
         </div>
         <button class="primary" id="new">＋ 新建资料</button>
       </div>
       <section class="modes" aria-label="选择模式">
         <button data-mode="off"><b>关闭</b>暂停记录与引导</button>
-        <button data-mode="record"><b>仅记录</b>收集待确认的陈述</button>
+        <button data-mode="record"><b>仅记录</b>自动整理个人经验</button>
         <button data-mode="simple"><b>简单引导</b>补充一个知识点</button>
-        <button data-mode="deep"><b>深度引导</b>解释原理与迁移方法</button>
+        <button data-mode="deep"><b>深度引导</b>从方法到判断与原理</button>
       </section>
       <div class="row info">
         <p id="notice"></p>
-        <button id="pause" hidden>暂停下一轮</button>
+        <small id="size"></small>
       </div>
       <div class="columns">
-        <section class="card library">
+        <div class="mainstack"><section class="card library">
           <div class="row">
-            <h2>学习资料</h2>
+            <h2>个人资料</h2>
             <input type="search" placeholder="搜索主题、内容或别名" aria-label="搜索资料" id="filter" />
           </div>
           <nav id="tabs" aria-label="条目状态"></nav>
           <div id="list"></div>
         </section>
+          <section class="card history">
+            <div class="row"><h2>会话检查</h2><small id="scopeLabel"></small></div>
+            <p id="lastSeen"></p>
+            <div id="recent"></div>
+          </section>
+        </div>
         <aside>
+          <section class="card settings">
+            <div class="row"><h2>后台状态</h2><small id="version"></small></div>
+            <div class="row host"><b>Codex 接入</b><button id="inspect">检查接入</button></div>
+            <p id="hostNote">检查本机插件、Hook 信任与补查工具。实际引导可在会话检查中核对。</p>
+            <div class="statusrow"><span>资料整理</span><b id="health"></b></div>
+            <p id="modelNote"></p>
+            <div class="row"><small id="stats"></small><button id="retry">检测服务</button></div>
+          </section>
           <section class="card test">
             <div class="row">
               <h2>试问</h2>
@@ -68,18 +82,7 @@
             </div>
             <pre id="result" hidden></pre>
           </section>
-          <section class="card settings">
-            <div class="row">
-              <h2>整理方式</h2>
-              <small id="size"></small>
-            </div>
-            <select id="model" aria-label="整理模型">
-              <option value="">本地规则 · 无需模型</option>
-            </select>
-            <p id="modelNote"></p>
-            <div id="stats"></div>
-          </section>
-        </aside>
+          </aside>
       </div>
     </main>
     <dialog id="editor">
@@ -88,6 +91,8 @@
           <h2 id="title">新建资料</h2>
           <button type="button" id="cancel">取消</button>
         </div>
+        <label>具体范围<input name="scope" maxlength="40" placeholder="例如 估算额外内存" /></label>
+        <label>掌握程度<select name="level"><option value="0">未知</option><option value="1">初步了解</option><option value="2">可独立判断</option><option value="3">熟练运用</option></select></label>
         <label>主题<input name="topic" required maxlength="48" placeholder="例如 vector" /></label>
         <label
           >检索别名（选填）<input name="aliases" maxlength="80" placeholder="用空格分隔，例如 迭代器 insert"
@@ -96,7 +101,7 @@
           <label>类型<select name="kind"></select></label><label>状态<select name="status"></select></label>
         </div>
         <label
-          >具体陈述<textarea
+          >判断依据摘要<textarea
             required
             name="detail"
             maxlength="120"

@@ -10,7 +10,7 @@ class Library {
     void execute(const char* sql);
     Value dispatch(const Value& input);
     Value search(const std::string& query);
-    Value upsert(const Value& item, bool candidate);
+    Value upsert(const Value& item, Json::Int64 seq, bool automatic);
 public:
     explicit Library(const char* path);
     ~Library();

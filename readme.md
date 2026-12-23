@@ -1,101 +1,61 @@
-# Seeker
+# Seeker · v0.3.0
 
-面向 Codex 的本地学习资料库。你可以手动记录一个知识边界，检查下次相关提问会带入哪些信息，也可以开启按项目整理和回答引导。
+Windows 本机 Codex 学习引导 Demo。在普通委托中，Codex 根据执行中新发现的事实补查个人经验，先交付成果再按档位引导。本机 Ollama 从用户本人的表达中异步整理资料。仪表盘可以随时关闭。
 
-当前为 Windows 开发版 v0.2。首次启动默认关闭自动处理，**单独使用仪表盘不需要安装插件或模型**。
+## 第一次打开
 
-## 从 Codex 打开工作台
+1. 在 Codex 桌面端的 **设置 → Hooks** 审阅 Seeker 的 `UserPromptSubmit`、`PostToolUse`、`Stop`、`Interrupt`。也可以在 Codex CLI 里运行 `/hooks`。安装或更新插件后可能需要重新审阅。
+2. 重新打开 Codex 并新建会话。通过插件详情页的「打开 Seeker 仪表盘」、会话标签菜单或本仓库本地操作「Seeker 仪表盘」进入。也可以在本仓库执行 `node app/open.mjs`。`npm start` 会打印本机访问链接，链接含临时会话凭证，请勿转发。
+3. 点击「检查接入」。它查询新启动的本机 Codex App Server，核对四个 Hook 和 `seeker_lookup`。也可在本仓库运行 `npm run doctor`。当前桌面会话的实际接入需通过下一步核对。
+4. 选择全局档位。首次默认关闭，旧项目档位和资料不会自动迁入。开启引导后，相关能力摘要可能随会话发送给当前 Codex 模型。关闭页面，再给 Codex 一次普通委托。无需点名 Seeker。
+5. 重开仪表盘，对照「会话检查」和真实回复。初查零命中仍可引导。未出现新资料可能只因没有可用证据。补查计数依赖工具返回和 `PostToolUse` 关联。引导可见性由用户手动核对。
 
-安装下文的 Seeker 插件后，选择启动提示「打开当前项目的 Seeker 仪表盘」，也可以在技能列表选择「打开 Seeker 仪表盘」或直接发送同名请求。支持内置浏览器时，Skill 会请求在 Codex 内展示页面。没有内置浏览器时，使用回复中的本机链接。
+| 档位 | 自动整理 | 向 Agent 提供个人资料 | 主动引导 |
+| --- | --- | --- | --- |
+| 关闭 | 关闭 | 关闭 | 无 |
+| 仅记录 | 开启 | 关闭 | 无 |
+| 简单引导 | 开启 | 开启 | 轻量点拨 |
+| 深度引导 | 开启 | 开启 | 结合任务讲方法、取舍和原理，留开放问题 |
 
-这是插件启动提示，具体客户端可能还需发送消息或批准工具调用。当前版本没有注册常驻侧边栏按钮。仪表盘入口使用 MCP，独立于两个自动处理 Hook 的信任状态。
+用户在仪表盘直接调档。Agent 可建议调档，不能通过资料查询工具修改档位。手动修改词条后再次查询即生效。已送入宿主上下文的内容无法撤回。关闭时取消排队和在途自动写入。开启期间整理服务失败会显示暂停，修复后点「检测服务」。已有资料仍可用于引导。不会自动切换到其他模型服务。
 
-工作台按项目复用。首次调用在后台启动服务，重复调用通过项目管道获取本机端口，无需手动运行 npm 或记住地址。关闭页面不会停止后台服务。打开工作台不改变模型、记录模式或学习资料。若只想管理资料，可保持关闭模式。
+## 本机运行方式
 
-自动处理由受信任的 Hook 触发。仅记录时不注入历史资料，简单和深度模式只在命中已启用资料且允许讲解时附加提示。使用 Ollama 整理时，后台工作台进程必须运行。重启电脑后可用插件入口重新启动。
+- `app/hook.mjs` 适配主会话事件。`app/mcp.mjs` 提供只读补查 `seeker_lookup`、`get_status` 与 `open_dashboard`。工作台工具仅提供给应用界面。`app/launcher.mjs` 按需唤起单用户服务。`app/dashboard.mjs` 管理命名管道、回环 WebUI、四档和运行状态。
+- `src/library.cpp` 和 SQLite FTS5 处理检索和事务。`app/worker.mjs` 排队、验证证据和整理建议。主题与具体范围共同标识一项能力。掌握程度从未知到熟练，自动判断可能误分或重复。可按主题检索、手动纠正或静音。
+- `%LOCALAPPDATA%\Seeker\v3` 保存个人库、进程通信密钥和本机模型配置。可指定 `SEEKER_HOME` 为其他绝对目录，程序在其下使用 `v3` 子目录。运行记录按项目过滤，优先以最近的 Git 根目录识别项目。无 Git 时按当前目录。打开页面所用进程的目录可能与会话不同，请核对页面项目名。全局最近提交时间用于确认后台是否接到过事件。
+- 不读取会话历史文件。筛选短线索后在本机内存排队，排除部分代码、引用和敏感模式。数据库存摘要、依据类别、版本及有限的事件状态，不另存会话全文。过滤有误判风险，处理敏感内容前请关闭。资料库未额外加密。进程中断可能漏记。自动整理数量有界，队列最多 32 项，词条最多 2000 项，提交时清理超过 14 天的已完成诊断。
 
-## 快速体验
+### 本机 Qwen3.5
 
-已编译的工作区可直接在项目根目录运行以下命令。
-
-```powershell
-npm start
-```
-
-打开终端输出的本机地址。每个项目同时运行一个工作台服务，用 Ctrl+C 退出。要管理其他项目，运行 `node app/dashboard.mjs "D:\Projects\Example"`。
-
-1. 空库里点击「试用 vector 示例」，检查预填内容后保存。
-2. 点击「预览提示」，对比简单与深度引导。试问不调用模型，不写学习记录，也不会改变当前档位。
-3. 点击资料行，修改陈述或改为「已静音」，再试问。旧结论应当消失。
-4. 装好插件后，在项目仪表盘切换到「仅记录」，在同一项目的新 Codex 会话输入“我不清楚 vector 扩容后引用是否有效”。刷新工作台，在「待确认」里校正主题并改为「已启用」。
-5. 打开「简单引导」或「深度引导」，询问相关主题。主模型是否采纳提示由当前任务与用户要求决定。需要暂停时，可跳过下一次符合处理条件的提交及其重复事件。
-
-## 从源码构建
-
-已验证的环境为 Windows、PowerShell 7、MSYS2 UCRT64 GCC 15、CMake 4.1、Ninja、SQLite 3.51（启用 FTS5）、JsonCpp、Node.js 24。运行时仅使用 Node 内置模块，无需安装 npm 依赖。要求 Node.js 22.13 以上、CMake 3.21 以上及支持 C++20 的编译器。
-
-在 MSYS2 UCRT64 环境中可用以下命令准备原生依赖。
-
-```sh
-pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3 mingw-w64-ucrt-x86_64-jsoncpp mingw-w64-ucrt-x86_64-ninja
-```
-
-在 PowerShell 中确认 CMake 和 Node.js 可用后运行以下命令。
-
-```powershell
-$env:Path = "C:\msys64\ucrt64\bin;$env:Path"
-./scripts/build.ps1
-npm start
-```
-
-构建脚本先编译 `build/seeker.exe`，再运行 CTest 并生成本地插件市场。若没有全局 Ninja，也可预先执行 `py -3 -m pip install --target build/tools ninja`。非默认安装目录可传 `-Prefix` 并调整 PATH。单独回归测试可执行 `npm test`，测试只使用临时资料库。
-
-## Codex 本地插件（可选）
-
-插件通过 Codex 事件获得本轮输入。启用前可检查 `app/hook.mjs`、`app/mcp.mjs` 和生成的 `build/marketplace/plugins/seeker/.codex-plugin/plugin.json`。在需要安装插件的 Codex 配置环境里执行以下命令。
-
-```powershell
-npm run plugin
-codex plugin marketplace add ./build/marketplace
-codex plugin add seeker@seeker-local
-codex plugin list --marketplace seeker-local --json
-```
-
-重新打开 Codex 会话，按宿主提示审核并信任两个命令 Hook。CLI 可用 `/hooks` 检查状态。未信任时插件可以被列出，但自动处理不会工作。开发插件引用本机 Node 和本仓库脚本的绝对路径，移动仓库、变更 Skill 或替换 Node 后须重新生成并更新安装。保持源码目录可信。
-
-| 入口 | 用途 |
-| --- | --- |
-| UserPromptSubmit | 读取工作区档位，检索相关主题，收集明确的学习短句 |
-| Stop | 只标记已有轮次结束，忽略助手回复和会话文件 |
-| seeker-dashboard | 发现或启动当前项目工作台，优先在内置浏览器展示 |
-| seeker-library | 按用户要求查询、整理、预览和提交资料变更 |
-| seeker-review | 根据已启用资料出一道迁移练习 |
-
-MCP 通过 stdio 提供 `open_dashboard`、`get_status`、`search_items`、`preview_changes`、`apply_changes`。传入的工作区必须和 MCP 进程启动项目一致。项目不一致时不会回退到别的资料库。明确发起的手动管理独立于自动档位，工具返回内容会进入当前会话。
-
-## 本机 Ollama 与 Qwen3.5
-
-本机 Seeker 项目选用 `seeker-qwen3.5:9b-q4_k_m`，由 `E:\modelscope\Qwen3.5-9B-Q4_K_M\Modelfile` 指向的 GGUF 导入。保留原始文件和现有 Ollama 模型库。模型选择和自动处理档位分开保存，关闭时不会自动分类。
-
-当前机器的默认 Ollama 服务无法通过 Windows 目录联接读取模型清单。Seeker 在项目数据库旁读取 `<项目哈希>.sqlite.ollama.json`，使用如下本机配置。其他项目没有此文件时仍访问默认端口 11434。
+个人配置文件为 `%LOCALAPPDATA%\Seeker\v3\personal.sqlite.ollama.json`。本机现用的 `qwen3.5:latest` 权重层对应 `E:\modelscope\Qwen3.5-9B-Q4_K_M\Qwen3.5-9B-Q4_K_M.gguf`。示例中的 `modelsDir` 是 Ollama 已导入权重的存储位置。该配置保留在用户目录，避免把本机设置打包到别人的插件里。
 
 ```json
 {
+  "model": "qwen3.5:latest",
   "port": 11435,
   "modelsDir": "E:\\modelscope\\OllamaModels",
   "gpuLayers": 24
 }
 ```
 
-`modelsDir` 是 Ollama 管理的模型库，包含 blobs 和 manifests。打开仪表盘查询模型或执行分类时，若指定端口没有服务，Seeker 会用该路径启动本机 Ollama 子进程。启动参数仅对子进程生效。Qwen3.5 分类请求关闭思考模式，使用 2048 上下文，最多等待 150 秒。GPU 层数是这台机器的配置，不随仓库分发。
+指定 `modelsDir` 后，必要时后台会在该本机端口启动 Ollama，保留默认服务。未配置时使用本机 11434 端口和 `seeker-qwen3.5:9b-q4_k_m`。不会下载模型。修改配置需要重启该用户的 Seeker 后台。`node scripts/check-ollama.mjs` 用独立临时库和合成输入，检查真实模型能否把同一能力从疑问修正为已了解。
 
-## 数据和限制
+## 构建、安装与检查
 
-- 项目取距当前目录最近的 Git 根目录，若没有 Git 就取当前目录。按规范化路径的 SHA-256 分库，移动项目后会视为新项目。默认保存到 `%LOCALAPPDATA%\Seeker\`，可用绝对路径环境变量 `SEEKER_HOME` 覆盖。工作台和 Codex 须使用同一用户及数据目录。
-- SQLite 保存资料、设置和有限的轮次状态。仅记录模式不向主模型注入历史资料。两种引导模式会把选中的陈述随上下文发送到当前 Codex 模型。已发送的上下文无法撤回。数据库未单独加密，永久删除不保证抹除磁盘残留。
-- 仅处理简短、单行的主会话输入，按“我知道”“我不清楚”“我想学”等中文表述提取最多三条原句。含代码、路径或敏感标记的输入尽量跳过。规则可能误判，处理隐私信息前请关闭自动处理。自动新增只进入待确认区，绝不会自行启用。
-- 默认本地规则无需模型。可选择本机 Ollama 已安装的本地模型，由工作台后台通过本机回环地址为已筛选短句分类。请确认所选模型实际在本地运行。程序不主动下载模型。后台只保留内存队列，未运行或过载时可能漏记，不会回读历史对话。
-- 已启用的主题和别名通过 FTS5 检索，支持中文二元切分和英文标识符。每次最多一个主题，两条内容加一条偏好。提示按 UTF-8 字节数限制在 600 / 1050 字节以内，尚未实现按模型精确计费。试问用于模拟检索，不包含真实事件的隐私和格式过滤。
-- 每个项目最多 2000 条资料，自动新增时待确认区上限 200 条。待确认资料及轮次状态在后续有效提交时清除超过 14 天的部分。已启用和静音资料不自动清除。暂未实现跨项目通用层、变更历史、批量合并和按磁盘容量回收。
+依赖 Node.js 22.13 及以上、CMake、Ninja、C++20、SQLite3（FTS5）与 JsonCpp。Windows 建议 MSYS2 UCRT64，默认前缀 `C:/msys64/ucrt64`。构建脚本会编译、运行 CTest 并生成本机市场包。
 
-设计背景见 [设计方案报告](.dev/初步构想/设计方案报告.md)，已验证的范围见 [开发日志](.dev/开发日志.md)。
+```powershell
+./scripts/build.ps1
+codex plugin marketplace add ./build/marketplace
+codex plugin add seeker@seeker-local --json
+npm run doctor
+```
+
+已注册同名市场时可跳过添加市场。更新时重新构建，再执行 `codex plugin add seeker@seeker-local --json` 并检查新版本与信任状态。Hook 调用本机市场目录中的脚本，保留该目录并确保 `node` 在 Codex 的 PATH 中。`npm test` 在独立目录运行模拟模型集成测试，不要求启动真实模型。`npm run doctor` 在 Hook 未全部信任或补查工具缺失时返回非零。
+
+## Demo 核对
+
+先在全新项目、空资料库、深度档下发出带其他插件引用的委托。检查本轮是否有引导。然后只说“帮我优化导入速度”，在实际排查得到关键机制后检查补查与讲解。分别只换瓶颈、只换个人经验做对照。后台收到事件、模型采纳提示和用户是否有所收获要分开判断。
+
+设计取舍和后续验收见 [设计方案报告](.dev/初步构想/设计方案报告.md)，实测记录见 [开发日志](.dev/开发日志.md)。
